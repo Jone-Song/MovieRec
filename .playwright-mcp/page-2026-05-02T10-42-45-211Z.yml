@@ -1,0 +1,14 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e64]:
+    - heading "🎬 欢迎来到影荐 MovieRec" [level=1] [ref=e65]
+    - paragraph [ref=e66]: 首页内容开发中...
+    - button "退出登录" [ref=e67] [cursor=pointer]:
+      - generic [ref=e68]: 退出登录
+  - generic [ref=e52]:
+    - generic "Toggle devtools panel" [ref=e53] [cursor=pointer]:
+      - img [ref=e54]
+    - generic "Toggle Component Inspector" [ref=e59] [cursor=pointer]:
+      - img [ref=e60]
+  - generic [ref=e70]:
+    - img [ref=e73]
+    - generic [ref=e77]: 登录成功

@@ -1,0 +1,43 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e5]:
+    - navigation [ref=e6]:
+      - generic [ref=e7] [cursor=pointer]:
+        - generic [ref=e8]: 🎬
+        - generic [ref=e9]: 影荐 MovieRec
+    - generic [ref=e12]:
+      - generic [ref=e13]:
+        - heading "LET'S GO" [level=2] [ref=e14]
+        - generic [ref=e15]:
+          - generic [ref=e20]:
+            - textbox "Choose a Username" [ref=e21]
+            - generic:
+              - generic: Choose a Username
+          - generic [ref=e26]:
+            - generic [ref=e27]:
+              - textbox "Create a Password" [ref=e28]
+              - generic:
+                - generic: Create a Password
+            - img [ref=e32] [cursor=pointer]
+          - generic [ref=e43]:
+            - textbox "Your Email Address" [ref=e44]
+            - generic:
+              - generic: Your Email Address
+          - button "CREATE MY MOVIEREC" [ref=e46] [cursor=pointer]:
+            - generic [ref=e47]: CREATE MY MOVIEREC
+        - paragraph [ref=e48]:
+          - text: By signing up, you agree to our
+          - link "Terms of Service" [ref=e49] [cursor=pointer]:
+            - /url: "#"
+          - text: and
+          - link "Privacy Policy" [ref=e50] [cursor=pointer]:
+            - /url: "#"
+          - text: .
+      - generic [ref=e52]:
+        - generic [ref=e53]: OR
+        - button "SIGN IN" [ref=e54] [cursor=pointer]:
+          - generic [ref=e55]: SIGN IN
+  - generic [ref=e57]:
+    - generic "Toggle devtools panel" [ref=e58] [cursor=pointer]:
+      - img [ref=e59]
+    - generic "Toggle Component Inspector" [ref=e64] [cursor=pointer]:
+      - img [ref=e65]

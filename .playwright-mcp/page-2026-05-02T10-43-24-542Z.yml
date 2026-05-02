@@ -1,0 +1,41 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e70]:
+    - navigation [ref=e71]:
+      - generic [ref=e72] [cursor=pointer]:
+        - generic [ref=e73]: 🎬
+        - generic [ref=e74]: 影荐 MovieRec
+    - generic [ref=e77]:
+      - generic [ref=e78]:
+        - heading "SIGN IN" [level=2] [ref=e79]
+        - generic [ref=e80]:
+          - text: Having trouble logging in? We recently upgraded our systems. Your account and all your data are safe. If you need help,
+          - link "let us know" [ref=e81] [cursor=pointer]:
+            - /url: "#"
+          - text: .
+        - generic [ref=e82]:
+          - generic [ref=e87]:
+            - textbox "Username" [ref=e88]
+            - generic:
+              - generic: Username
+          - generic [ref=e93]:
+            - generic [ref=e94]:
+              - textbox "Password" [ref=e95]
+              - generic:
+                - generic: Password
+            - img [ref=e99] [cursor=pointer]
+          - button "Forget your password?" [ref=e107] [cursor=pointer]:
+            - generic [ref=e108]: Forget your password?
+          - button "SIGN IN" [ref=e109] [cursor=pointer]:
+            - generic [ref=e110]: SIGN IN
+      - generic [ref=e112]:
+        - generic [ref=e113]: OR
+        - button "CREATE A NEW ACCOUNT" [ref=e114] [cursor=pointer]:
+          - generic [ref=e115]: CREATE A NEW ACCOUNT
+  - generic [ref=e57]:
+    - generic "Toggle devtools panel" [ref=e58] [cursor=pointer]:
+      - img [ref=e59]
+    - generic "Toggle Component Inspector" [ref=e64] [cursor=pointer]:
+      - img [ref=e65]
+  - generic [ref=e118]:
+    - img [ref=e121]
+    - generic [ref=e125]: 注册成功，请登录

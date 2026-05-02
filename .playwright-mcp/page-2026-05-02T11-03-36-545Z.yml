@@ -1,0 +1,37 @@
+- generic [ref=e1]:
+  - generic [ref=e5]:
+    - navigation [ref=e6]:
+      - generic [ref=e7] [cursor=pointer]:
+        - img [ref=e8]
+        - generic [ref=e24]: MovieRec
+    - generic [ref=e28]:
+      - generic [ref=e29]:
+        - heading "SIGN IN" [level=2] [ref=e30]
+        - generic [ref=e31]:
+          - generic [ref=e32]:
+            - generic [ref=e36]:
+              - textbox "Username" [ref=e37]
+              - generic:
+                - generic: Username
+            - generic [ref=e79]: 请输入用户名
+          - generic [ref=e39]:
+            - generic [ref=e42]:
+              - generic [ref=e43]:
+                - textbox "Password" [ref=e44]
+                - generic:
+                  - generic: Password
+              - img [ref=e48] [cursor=pointer]
+            - generic [ref=e81]: 请输入密码
+          - button "Forget your password?" [ref=e56] [cursor=pointer]:
+            - generic [ref=e57]: Forget your password?
+          - button "SIGN IN" [active] [ref=e58] [cursor=pointer]:
+            - generic [ref=e59]: SIGN IN
+      - generic [ref=e61]:
+        - generic [ref=e62]: OR
+        - button "CREATE A NEW ACCOUNT" [ref=e63] [cursor=pointer]:
+          - generic [ref=e64]: CREATE A NEW ACCOUNT
+  - generic [ref=e66]:
+    - generic "Toggle devtools panel" [ref=e67] [cursor=pointer]:
+      - img [ref=e68]
+    - generic "Toggle Component Inspector" [ref=e73] [cursor=pointer]:
+      - img [ref=e74]
