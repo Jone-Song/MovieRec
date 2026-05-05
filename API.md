@@ -1,16 +1,23 @@
 # API 文档
 
-## 路由映射表
-| 前端页面     | 前端路由                                  | 对应后端 API                              | 说明                               |
-| -------- | ------------------------------------- | ------------------------------------- | -------------------------------- |
-| 登录页      | `/login`                              | `POST /api/v1/auth/login`             | 用户名+密码登录，返回 Token                |
-| 注册页      | `/register`                           | `POST /api/v1/auth/register`          | 注册新用户                            |
-| 主页面      | `/home`                               | `GET /api/v1/home`                    | 聚合首页数据（精选、热门、趋势、类型）              |                         |
-| 个人资料     | `/profile`                            | `GET/PUT /api/v1/users/me`            | 查看/更新个人信息                        |
-| 修改密码     | `/profile/settings/password`          | `PUT /api/v1/users/me/password`       | 旧密码验证后更新                         |
-| 删除账户     | `/profile/settings/delete-account`    | `DELETE /api/v1/users/me`             | 删除账户及关联数据                        |
-| 刷新 Token | —                                     | `POST /api/v1/auth/refresh`           | 用 Refresh Token 换取新 Access Token |
-| 登出       | —                                     | `POST /api/v1/auth/logout`            | 加入 Token 黑名单                     |
+## 前端路由表
+| 前端页面      | 前端路由                               |
+| --------- | ---------------------------------- |
+| 登录页       | `/login`                           |
+| 注册页       | `/register`                        |
+| 主页面       | `/home`                            |
+| 精选推荐      | `/explore/for-you`（已实现）         |
+| 历史最佳      | `/explore/goat`（已实现）            |
+| 最近上映      | `/explore/new`（已实现）             |
+| 探索页       | `/explore`（已实现）                |
+| 探索页加上探索条件 | `/explore?sortBy=...`              |
+| 根据心情推荐电影  | `/mood`目前不需要做出来                    |
+| 电影详情      | `/movies/{movie_id}`               |
+| 个人资料      | `/profile`                         |
+| 修改密码      | `/profile/settings/password`       |
+| 删除账户      | `/profile/settings/delete-account` |
+| 刷新 Token  | —                                  |
+| 登出        | —                                  |
 
 ## 后端 API
 ### 认证 (Auth)

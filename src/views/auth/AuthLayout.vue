@@ -1,12 +1,6 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
 import { type GlobalThemeOverrides } from 'naive-ui'
-
-const router = useRouter()
-
-function goHome() {
-  router.push('/')
-}
+import AppNavbar from '@/components/AppNavbar.vue'
 
 /**
  * 针对深色电影票背景的 Naive UI 主题覆盖
@@ -69,39 +63,8 @@ const themeOverrides: GlobalThemeOverrides = {
 <template>
   <n-config-provider :theme-overrides="themeOverrides">
     <div class="auth-page">
-      <!-- 独立导航栏：自带背景色，与下方背景图分开 -->
-      <nav class="auth-nav">
-        <div class="nav-brand" @click="goHome">
-          <!-- 胶卷形状 SVG Logo -->
-          <svg
-            class="nav-logo-svg"
-            viewBox="0 0 48 32"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <!-- 胶片主体 -->
-            <rect x="0" y="4" width="48" height="24" rx="2" fill="currentColor" />
-            <!-- 上排齿孔 -->
-            <rect x="3" y="1" width="3" height="3" rx="0.5" fill="currentColor" />
-            <rect x="11" y="1" width="3" height="3" rx="0.5" fill="currentColor" />
-            <rect x="19" y="1" width="3" height="3" rx="0.5" fill="currentColor" />
-            <rect x="27" y="1" width="3" height="3" rx="0.5" fill="currentColor" />
-            <rect x="35" y="1" width="3" height="3" rx="0.5" fill="currentColor" />
-            <rect x="43" y="1" width="3" height="3" rx="0.5" fill="currentColor" />
-            <!-- 下排齿孔 -->
-            <rect x="3" y="28" width="3" height="3" rx="0.5" fill="currentColor" />
-            <rect x="11" y="28" width="3" height="3" rx="0.5" fill="currentColor" />
-            <rect x="19" y="28" width="3" height="3" rx="0.5" fill="currentColor" />
-            <rect x="27" y="28" width="3" height="3" rx="0.5" fill="currentColor" />
-            <rect x="35" y="28" width="3" height="3" rx="0.5" fill="currentColor" />
-            <rect x="43" y="28" width="3" height="3" rx="0.5" fill="currentColor" />
-            <!-- 中间画面框（深色镂空） -->
-            <rect x="4" y="7" width="40" height="18" rx="1" fill="#1e0808" />
-            <!-- 播放三角 -->
-            <polygon points="20,11 20,21 30,16" fill="currentColor" />
-          </svg>
-          <span class="nav-title">MovieRec</span>
-        </div>
-      </nav>
+      <!-- 共享导航栏 -->
+      <AppNavbar />
 
       <!-- 背景内容区：独立占满剩余空间 -->
       <div class="auth-content">
@@ -139,43 +102,6 @@ const themeOverrides: GlobalThemeOverrides = {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-}
-
-/* ==================== 独立导航栏 ==================== */
-.auth-nav {
-  background: rgba(30, 8, 8, 0.98);
-  padding: 14px 40px;
-  border-bottom: 1px solid rgba(201, 169, 110, 0.15);
-  flex-shrink: 0;
-  position: relative;
-  z-index: 10;
-}
-
-.nav-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  cursor: pointer;
-  transition: opacity 0.2s;
-}
-
-.nav-brand:hover {
-  opacity: 0.8;
-}
-
-.nav-logo-svg {
-  width: 38px;
-  height: 26px;
-  color: #c9a96e;
-  flex-shrink: 0;
-}
-
-.nav-title {
-  font-size: 22px;
-  font-weight: bold;
-  color: #c9a96e;
-  letter-spacing: 1px;
-  line-height: 1;
 }
 
 /* ==================== 背景内容区 ==================== */

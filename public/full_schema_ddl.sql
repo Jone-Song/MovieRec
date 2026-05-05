@@ -1,22 +1,13 @@
 -- =============================================
--- MovieLens 推荐系统数据库完整初始化脚本
+-- MovieLens 推荐系统数据库完整结构定义
 -- 适用于 MySQL 8.0+
 -- =============================================
--- 
--- 脚本说明:
---   本脚本一次性完成数据库创建、表结构定义、索引建立。
---   设计目标: 同时支持 MovieLens 数据集匿名用户的批量导入
---   以及后续真实用户的注册登录体系。
---
--- 数据来源:
---   - MovieLens ml-latest-small 数据集 (movies.csv, links.csv, ratings.csv)
---   - TMDB API (可选，用于获取电影海报和背景图)
---
--- 使用方式:
---   mysql -u root -p < movielens_full_schema.sql
---
--- 表依赖顺序（导入数据时需按此顺序）:
---   users → movies → links → ratings
+-- 表清单:
+--   - users                : 用户表(双模式: 匿名数据集用户 + 真实注册用户)
+--   - movies               : 电影信息表(含贝叶斯评分聚合字段)
+--   - links                : 外部数据源链接表(IMDB/TMDB ID 映射)
+--   - ratings              : 用户评分记录表
+--   - global_stats         : 全局统计表(单条记录，存放全网评分聚合常量)
 -- =============================================
 
 -- 创建数据库，使用 utf8mb4 字符集以支持完整的 Unicode（包括中文、emoji 等）
@@ -60,12 +51,6 @@ USE movielens;
 --   MySQL 的 UNIQUE INDEX 允许多行同时包含 NULL（NULL != NULL 的语义），
 --   因此 610 个匿名用户的 NULL username 不会触发唯一性冲突。
 --   非 NULL 的 username 仍然保持唯一。
---
--- 后续推荐系统使用建议:
---   - 查询所有用户（含匿名）: SELECT * FROM users;
---   - 仅查询注册用户: SELECT * FROM users WHERE user_type = 1;
---   - 仅查询匿名用户: SELECT * FROM users WHERE user_type = 0;
---   - 登录验证: SELECT * FROM users WHERE username = ? AND user_type = 1 AND status = 1;
 -- =============================================
 
 CREATE TABLE IF NOT EXISTS users (
@@ -153,11 +138,6 @@ CREATE TABLE IF NOT EXISTS users (
 --   - genres: 以管道符 "|" 分隔的原始字符串，如 "Action|Adventure|Sci-Fi"
 --   - avg_rating / rating_count: 预计算字段，导入 ratings 后通过 SQL 更新
 --   - poster_url / backdrop_url: 从 TMDB API 获取，导入时初始为 NULL
---
--- 标题解析示例:
---   "Toy Story (1995)"              → title="Toy Story", year=1995
---   "American President, The (1995)" → title="American President, The", year=1995
---   "No Year Movie"                 → title="No Year Movie", year=NULL
 -- =============================================
 
 CREATE TABLE IF NOT EXISTS movies (
@@ -225,6 +205,32 @@ CREATE TABLE IF NOT EXISTS movies (
 
 
 -- =============================================
+-- 2.1 电影表结构增量改造 (Bayesian Average 相关)
+-- =============================================
+-- 说明:
+--   以下 ALTER TABLE 来自 migration_bayesian_average.sql，
+--   为 movies 表补充评分聚合字段，并调整 avg_rating 类型为 DOUBLE。
+-- =============================================
+
+-- 调整 avg_rating 类型为 DOUBLE（原始算术平均分精确值）
+-- 原类型为 DECIMAL(3,2) UNSIGNED，范围受限且精度固定。
+-- 改为 DOUBLE 以支持除法计算的完整精度，且不再限制 UNSIGNED。
+ALTER TABLE movies
+    MODIFY COLUMN avg_rating DOUBLE DEFAULT NULL COMMENT '原始算术平均分(精确值): rating_sum / rating_count，算法使用';
+
+-- 新增 rating_sum: 该电影所有评分的总和
+ALTER TABLE movies
+    ADD COLUMN rating_sum DOUBLE DEFAULT 0 COMMENT '该电影评分总和: 用于实时计算 avg_rating';
+
+-- 新增 bayes_avg_rating: 贝叶斯加权平均分，对外展示值
+ALTER TABLE movies
+    ADD COLUMN bayes_avg_rating DOUBLE DEFAULT NULL COMMENT '贝叶斯加权平均分(展示值): 用于排行榜、排序等';
+
+-- 为 bayes_avg_rating 添加索引（排行榜按贝叶斯分排序）
+CREATE INDEX idx_bayes_avg_rating ON movies(bayes_avg_rating) COMMENT '按贝叶斯加权平均分排序（排行榜）';
+
+
+-- =============================================
 -- 3. 外部链接表 (links)
 -- =============================================
 -- 设计背景:
@@ -284,10 +290,6 @@ CREATE TABLE IF NOT EXISTS links (
 --   - timestamp 字段存储原始 Unix 时间戳（秒，UTC）
 --   - created_at 为数据导入时的数据库时间，用于增量同步和审计
 --   - 两者用途不同: timestamp 用于分析评分时间模式，created_at 用于系统管理
---
--- 数据量参考 (ml-latest-small):
---   - 约 100,836 条评分记录
---   - 建议批量插入（每批 5000 条）以提高导入效率
 -- =============================================
 
 CREATE TABLE IF NOT EXISTS ratings (
@@ -337,57 +339,36 @@ CREATE TABLE IF NOT EXISTS ratings (
 
 
 -- =============================================
--- 5. [可选] 推荐结果缓存表 (user_recommendations)
+-- 5. 全局统计表 (global_stats)
 -- =============================================
 -- 设计说明:
---   本表为可选表，用于缓存离线推荐算法的计算结果。
---   推荐流程:
---     1. 离线: 定时任务运行推荐算法（如 SVD、ALS），生成每个用户的推荐列表
---     2. 写入: 将结果写入本表
---     3. 在线: API 直接查表返回，实现毫秒级响应（无需实时计算）
---
--- 字段说明:
---   - score: 预测评分或排序分数，按此字段降序排列即为推荐顺序
---   - algorithm: 标记算法版本，便于 A/B 测试和灰度切换
---   - generated_at: 记录生成时间，用于判断缓存是否过期
---
--- 取消注释下方建表语句即可启用。
--- 如需启用，建议配合定时清理任务删除过期数据。
+--   本表仅存储 1 条记录（id=1），存放全站级别的聚合统计常量。
+--   C = global_avg_rating = total_rating_sum / total_rating_count
+--   m = avg_ratings_per_movie = total_rating_count / 电影总数
+--   这两个值由凌晨定时任务刷新，白天评分写入流程只读不写。
 -- =============================================
 
-/*
-CREATE TABLE IF NOT EXISTS user_recommendations (
-    -- 用户ID: 推荐的目标用户
-    user_id INT UNSIGNED NOT NULL COMMENT '用户ID: 接收推荐的用户',
+CREATE TABLE IF NOT EXISTS global_stats (
+    -- 固定主键，确保全局只有一条记录
+    id INT UNSIGNED PRIMARY KEY DEFAULT 1 COMMENT '固定主键，始终为1，保证单条记录',
 
-    -- 电影ID: 推荐的电影
-    movie_id INT UNSIGNED NOT NULL COMMENT '电影ID: 被推荐的电影',
+    -- 全站总评分条数（所有 ratings 记录数）
+    total_rating_count BIGINT UNSIGNED DEFAULT 0 COMMENT '全站总评分条数: 所有评分记录的总数',
 
-    -- 预测评分或排序分数
-    -- 值越高表示越推荐，查询时按此字段降序排列
-    score FLOAT NOT NULL COMMENT '预测评分/排序分数: 越高越推荐',
+    -- 全站总评分之和
+    total_rating_sum DOUBLE DEFAULT 0 COMMENT '全站总评分之和: 所有评分值的累加',
 
-    -- 算法版本标记
-    -- 用于 A/B 测试（如 'svd_v1' vs 'svd_v2'）和灰度发布
-    algorithm VARCHAR(20) DEFAULT 'svd' COMMENT '算法版本: 用于A/B测试和灰度切换',
+    -- 全网原始平均分 C（全局先验均值）
+    global_avg_rating DOUBLE DEFAULT NULL COMMENT '全网原始平均分 C: total_rating_sum / total_rating_count',
 
-    -- 推荐结果生成时间
-    -- 用于判断缓存新鲜度，超过阈值需重新计算
-    generated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT '生成时间: 用于缓存过期判断',
+    -- 全网平均每部电影的评分人数 m（置信参数）
+    avg_ratings_per_movie DOUBLE DEFAULT NULL COMMENT '全网平均每部电影评分人数 m: total_rating_count / 电影总数',
 
-    -- ========== 主键与索引设计 ==========
-    -- 复合主键: 同一用户同一电影只保留一条推荐记录
-    PRIMARY KEY (user_id, movie_id),
-    
-    -- 按用户+分数查询（获取某用户的推荐列表，按分数降序）
-    INDEX idx_user_score (user_id, score DESC) COMMENT '按用户查推荐列表（分数降序）',
+    -- 上次统计更新时间
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '上次统计时间: 由定时任务刷新',
 
-    -- ========== 外键约束 ==========
-    -- 级联删除: 用户删除时清理其推荐缓存
-    CONSTRAINT fk_rec_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
-    
-    -- 级联删除: 电影删除时清理相关推荐
-    CONSTRAINT fk_rec_movie FOREIGN KEY (movie_id) REFERENCES movies(movie_id) ON DELETE CASCADE
+    -- 约束: 确保永远只有一条记录
+    CONSTRAINT chk_global_stats_single_record CHECK (id = 1)
 
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='离线推荐结果缓存表: 算法预计算写入，API直接读取实现毫秒级响应';
-*/
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='全局统计表(单条记录): 存放全网评分聚合常量 C 和 m';
+

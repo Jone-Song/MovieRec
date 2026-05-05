@@ -5,8 +5,10 @@ import { RouterView } from 'vue-router'
 <template>
   <n-config-provider>
     <n-message-provider>
-      <n-global-style />
-      <RouterView />
+      <n-dialog-provider>
+        <n-global-style />
+        <RouterView />
+      </n-dialog-provider>
     </n-message-provider>
   </n-config-provider>
 </template>
