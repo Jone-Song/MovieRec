@@ -1,11 +1,53 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import MainLayout from '@/components/MainLayout.vue'
 import { EXPLORE_MOVIES } from '@/mock/explore_data'
 import type { MockMovie } from '@/mock/mock_data'
 
 const router = useRouter()
+const route = useRoute()
+
+/** 标志位：防止 URL ↔ filters 双向同步时产生循环 */
+let syncingFromUrl = false
+
+// ==================== Query 同步函数 ====================
+
+/**
+ * 将当前 filters + page 转换为 URL query 对象
+ * 值为默认值的字段会被省略，保持 URL 简洁
+ */
+function buildQuery(): Record<string, string> {
+  const q: Record<string, string> = {}
+  if (filters.value.title) q.title = filters.value.title
+  if (filters.value.yearMin !== 1900) q.yearMin = String(filters.value.yearMin)
+  if (filters.value.yearMax !== 2026) q.yearMax = String(filters.value.yearMax)
+  if (filters.value.genres.length) q.genre = filters.value.genres.join(',')
+  if (filters.value.ratingMin !== 0.5) q.ratingMin = String(filters.value.ratingMin)
+  if (filters.value.ratingMax !== 5) q.ratingMax = String(filters.value.ratingMax)
+  if (filters.value.sortField !== 'rating') q.sortBy = filters.value.sortField
+  if (filters.value.sortOrder !== 'desc') q.order = filters.value.sortOrder
+  if (filters.value.perPage !== 20) q.perPage = String(filters.value.perPage)
+  if (currentPage.value !== 1) q.page = String(currentPage.value)
+  return q
+}
+
+/**
+ * 从 URL query 解析并应用到 filters 和 page
+ * 非法或缺失的值会回退到默认值
+ */
+function applyQuery(q: typeof route.query) {
+  filters.value.title = (q.title as string) || ''
+  filters.value.yearMin = Number(q.yearMin) || 1900
+  filters.value.yearMax = Number(q.yearMax) || 2026
+  filters.value.genres = (typeof q.genre === 'string' ? q.genre : '').split(',').filter(Boolean)
+  filters.value.ratingMin = Number(q.ratingMin) || 0.5
+  filters.value.ratingMax = Number(q.ratingMax) || 5
+  filters.value.sortField = (q.sortBy === 'year' || q.sortBy === 'rating') ? q.sortBy : 'rating'
+  filters.value.sortOrder = (q.order === 'asc' || q.order === 'desc') ? q.order : 'desc'
+  filters.value.perPage = Number(q.perPage) || 20
+  currentPage.value = Number(q.page) || 1
+}
 
 // ==================== 数据初始化 ====================
 const allMovies = ref<MockMovie[]>([])
@@ -203,6 +245,31 @@ function formatRating(rating: number): string {
 }
 
 // ==================== 监听 ====================
+
+/** filters / page 变化 → 同步到 URL query */
+watch(
+  [filters, currentPage],
+  () => {
+    if (syncingFromUrl) return
+    const query = buildQuery()
+    router.replace({ query: Object.keys(query).length ? query : undefined })
+  },
+  { deep: true }
+)
+
+/** URL query 变化（浏览器前进/后退/手动改 URL）→ 同步到 filters / page */
+watch(
+  () => route.query,
+  (q) => {
+    syncingFromUrl = true
+    applyQuery(q)
+    nextTick(() => {
+      syncingFromUrl = false
+    })
+  },
+  { deep: true }
+)
+
 watch(
   filters,
   () => {
@@ -216,6 +283,7 @@ watch(
 )
 
 onMounted(() => {
+  applyQuery(route.query)
   initData()
   window.addEventListener('resize', onWindowResize)
   document.addEventListener('click', handleClickOutside)
