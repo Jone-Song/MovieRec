@@ -148,8 +148,8 @@ function handleChangePassword() {
 /**
  * 退出登录
  */
-function handleLogout() {
-  authStore.logout()
+async function handleLogout() {
+  await authStore.logout()
   message.success('已退出登录')
   router.push('/login')
 }

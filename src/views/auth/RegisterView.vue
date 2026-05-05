@@ -12,11 +12,20 @@ const authStore = useAuthStore()
 const formRef = ref<any>(null)
 const loading = ref(false)
 
+/** 性别选项 */
+const genderOptions = [
+  { label: '保密', value: 0 },
+  { label: '男', value: 1 },
+  { label: '女', value: 2 }
+]
+
 /** 注册表单数据 */
 const formValue = ref({
   username: '',
   password: '',
-  email: ''
+  email: '',
+  gender: 0,
+  age: null as number | null
 })
 
 /** 表单验证规则 */
@@ -38,6 +47,18 @@ const rules = {
       },
       trigger: 'blur'
     }
+  ],
+  age: [
+    {
+      validator: (_rule: any, value: number | null) => {
+        if (value === null || value === undefined) return true
+        if (value < 1 || value > 120) {
+          return new Error('年龄必须在 1~120 之间')
+        }
+        return true
+      },
+      trigger: 'blur'
+    }
   ]
 }
 
@@ -56,7 +77,9 @@ async function handleRegister() {
     await authStore.register({
       username: formValue.value.username,
       password: formValue.value.password,
-      email: formValue.value.email || undefined
+      email: formValue.value.email || undefined,
+      gender: formValue.value.gender,
+      age: formValue.value.age
     })
     message.success('注册成功，请登录')
     router.push('/login')
@@ -108,6 +131,26 @@ function goLogin() {
             v-model:value="formValue.email"
             placeholder="Your Email Address"
             size="large"
+          />
+        </n-form-item>
+
+        <n-form-item path="gender">
+          <n-select
+            v-model:value="formValue.gender"
+            :options="genderOptions"
+            placeholder="Gender"
+            size="large"
+          />
+        </n-form-item>
+
+        <n-form-item path="age">
+          <n-input-number
+            v-model:value="formValue.age"
+            placeholder="Your Age"
+            :min="1"
+            :max="120"
+            size="large"
+            style="width: 100%"
           />
         </n-form-item>
 

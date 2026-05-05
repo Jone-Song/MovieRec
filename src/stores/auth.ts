@@ -1,21 +1,10 @@
 import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
-import { mockAuthAPI, type LoginResponse } from '@/mock/mock_data'
-
-export interface UserInfo {
-  user_id: number
-  username: string
-  email: string | null
-  gender: number
-  age: number | null
-  status: number
-  created_at: string
-}
+import { login as apiLogin, register as apiRegister, logout as apiLogout, type LoginResponse, type UserInfo } from '@/api/auth'
 
 /**
  * 认证状态管理 Store
  * 管理用户登录状态、Token 及用户信息
- * 后期联调时只需替换 mockAuthAPI 调用为真实 HTTP 请求即可
  */
 export const useAuthStore = defineStore('auth', () => {
   // ==================== State ====================
@@ -31,7 +20,7 @@ export const useAuthStore = defineStore('auth', () => {
    * @param password 密码
    */
   async function login(username: string, password: string): Promise<LoginResponse> {
-    const response = (await mockAuthAPI.login(username, password)) as LoginResponse
+    const response = await apiLogin({ username, password })
     token.value = response.access_token
     user.value = response.user
     localStorage.setItem('access_token', response.access_token)
@@ -46,16 +35,23 @@ export const useAuthStore = defineStore('auth', () => {
     username: string
     password: string
     email?: string
+    gender?: number
+    age?: number | null
   }): Promise<UserInfo> {
-    const response = (await mockAuthAPI.register(data)) as UserInfo
+    const response = await apiRegister(data)
     return response
   }
 
   /**
    * 用户登出
-   * 清除本地存储的 Token 及内存中的用户状态
+   * 调用后端接口将 Token 加入黑名单，并清除本地状态
    */
-  function logout(): void {
+  async function logout(): Promise<void> {
+    try {
+      await apiLogout()
+    } catch {
+      // 即使后端接口调用失败（如网络异常），仍继续清除本地状态
+    }
     token.value = null
     user.value = null
     localStorage.removeItem('access_token')
